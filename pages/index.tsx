@@ -109,19 +109,17 @@ const JobLogo = ({ job }: { job: Job }) => {
 
 /** Page tile; on hover a faint greyscale picture from the page's own pool shows behind it, a different one each time. */
 const Tile = ({ n, href, name, label, pool }: { n: string, href: string, name: string, label: string, pool: string[] }) => {
-  const [pick, setPick] = useState(0)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const next = () => setPick(p => (pool.length < 2 ? 0 : (p + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length))
-
-  useEffect(() => {
-    next()
-    return () => { if (timer.current) clearTimeout(timer.current) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once on mount: random first picture
+  const [pick, setPick] = useState<number | null>(null)
+  const showPreview = () => {
+    if (!pool.length) return
+    const offset = Math.random()
+    setPick(previous => previous === null ? Math.floor(offset * pool.length)
+      : (previous + 1 + Math.floor(offset * Math.max(0, pool.length - 1))) % pool.length)
+  }
 
   return (
-    // swap only after the fade-out finishes, so the next picture has loaded before the next hover
-    <Link className="hw" href={href} onPointerLeave={() => { timer.current = setTimeout(next, 350) }} onBlur={() => { timer.current = setTimeout(next, 350) }}>
-      {pool.length > 0 && <Image className="preview" src={pool[pick]} alt="" fill sizes="(min-width: 768px) 25vw, 100vw" quality={40} />}
+    <Link className="hw" href={href} onPointerEnter={event => { if (event.pointerType !== 'touch') showPreview() }} onFocus={event => { if (event.currentTarget.matches(':focus-visible')) showPreview() }}>
+      {pick !== null && pool[pick] && <Image className="preview" src={pool[pick]} alt="" fill sizes="(min-width: 768px) 25vw, 100vw" quality={40} />}
       <i className="screw tl"></i><i className="screw tr"></i>
       <span className="top"><span className="dot-num">{n}</span><span className="part">JL-{n}</span></span>
       <span className="name">{name}<Icon name="arrow-ur" /></span>
